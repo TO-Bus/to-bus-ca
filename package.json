@@ -5,14 +5,14 @@
   "homepage": "https://thomassth.github.io/ttc-eta/",
   "type": "module",
   "dependencies": {
-    "@atproto/api": "0.32.0",
+    "@atproto/api": "0.33.3",
     "@date-fns/tz": "^1.5.0",
     "@fluentui/react-components": "^9.72.3",
     "@fluentui/react-icons": "^2.0.312",
     "@reduxjs/toolkit": "^2.6.1",
     "@tanstack/react-query": "^5.71.10",
     "date-fns": "^4.1.0",
-    "gtfs-realtime-bindings": "2.2.0",
+    "gtfs-realtime-bindings": "3.0.0",
     "i18next": "27.1.2",
     "i18next-browser-languagedetector": "^8.0.4",
     "idb": "^8.0.1",
@@ -21,7 +21,7 @@
     "react-dom": "^19.2.0",
     "react-i18next": "18.0.1",
     "react-redux": "^9.2.0",
-    "react-router": "^7.13.0",
+    "react-router": "^7.18.5",
     "rlayers": "^3.9.0",
     "web-vitals": "^5.1.0"
   },
@@ -70,5 +70,10 @@
     "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.0",
     "wrangler": "^4.163.0"
+  },
+  "overrides": {
+    "@atproto/api": {
+      "zod": "4.6.6"
+    }
   }
 }
