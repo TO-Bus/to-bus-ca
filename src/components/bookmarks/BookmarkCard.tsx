@@ -1,29 +1,29 @@
 import { useCallback } from "react";
 
-import type { stopBookmarksRedux } from "../../models/etaObjects.js";
-import { removeStopBookmark } from "../../store/bookmarks/slice.js";
-import { store, useAppDispatch, useAppSelector } from "../../store/index.js";
-import { subwayDbSelectors } from "../../store/suwbayDb/slice.js";
+import { useStopBookmarksStore, useSubwayDbStore } from "../../store/index.js";
 import { EtaCard } from "../etaCard/EtaCard.js";
 
 export function BookmarkCard(props: { id: number }) {
   const id = props.id;
-  const dispatch = useAppDispatch();
-  const stopBookmarks: stopBookmarksRedux = useAppSelector(
-    (state: { stopBookmarks: stopBookmarksRedux }) => state.stopBookmarks
+  const item = useStopBookmarksStore((state) => state.entities[id]);
+  const removeStopBookmark = useStopBookmarksStore(
+    (state) => state.removeStopBookmark
+  );
+  const subwayStopName = useSubwayDbStore((state) =>
+    item?.type === "ttc-subway" && id
+      ? state.entities[id]?.stop?.name
+      : undefined
   );
 
   const checkBookmarkStatus = useCallback(() => {
-    dispatch(removeStopBookmark(props.id));
-  }, [stopBookmarks.ids]);
+    removeStopBookmark(props.id);
+  }, [props.id, removeStopBookmark]);
 
-  const item = stopBookmarks.entities[id];
+  if (!item) {
+    return null;
+  }
 
-  const name =
-    item.type === "ttc-subway" && id
-      ? (subwayDbSelectors.selectById(store.getState().subwayDb, id)?.stop
-          ?.name ?? item.name)
-      : item.name;
+  const name = subwayStopName ?? item.name;
   return (
     <EtaCard
       direction={item.direction}

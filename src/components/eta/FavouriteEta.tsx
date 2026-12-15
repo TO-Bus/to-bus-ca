@@ -1,23 +1,33 @@
 import { Button, Text } from "@fluentui/react-components";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
-import { stopBookmarksSelectors } from "../../store/bookmarks/slice.js";
-import { store, useAppSelector } from "../../store/index.js";
-import { subwayDbSelectors } from "../../store/suwbayDb/slice.js";
+import {
+  useSettingsStore,
+  useStopBookmarksStore,
+  useSubwayDbStore,
+} from "../../store/index.js";
 import Bookmark from "../bookmarks/Bookmark.js";
 import RawDisplay from "../rawDisplay/RawDisplay.js";
 import { BookmarkCardEta } from "./BookmarkCardEta.js";
 import style from "./FavouriteEta.module.css";
 
 export default function FavouriteEta() {
-  const stopBookmarks = stopBookmarksSelectors.selectAll(
-    store.getState().stopBookmarks
+  const bookmarkIds = useStopBookmarksStore((state) => state.ids);
+  const bookmarkEntities = useStopBookmarksStore((state) => state.entities);
+  const subwayEntities = useSubwayDbStore((state) => state.entities);
+  const stopBookmarks = useMemo(
+    () =>
+      bookmarkIds
+        .map((id) => bookmarkEntities[id])
+        .filter((item) => item !== undefined),
+    [bookmarkIds, bookmarkEntities]
   );
   const { t } = useTranslation();
   // const [lastUpdatedAt, setLastUpdatedAt] = useState<number>(0);
-  const unifiedEtaValue = useAppSelector(
-    (state) => state.settings?.entities?.unifiedEta?.value === "true"
+  const unifiedEtaValue = useSettingsStore(
+    (state) => state.entities.unifiedEta?.value === "true"
   );
 
   let fetchUrl = "";
@@ -49,8 +59,7 @@ export default function FavouriteEta() {
 
         const name =
           item.type === "ttc-subway" && id
-            ? (subwayDbSelectors.selectById(store.getState().subwayDb, id)?.stop
-                ?.name ?? item.name)
+            ? (subwayEntities[id]?.stop?.name ?? item.name)
             : item.name;
 
         EtaCards.push(

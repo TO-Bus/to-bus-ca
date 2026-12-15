@@ -4,7 +4,6 @@ import {
   AccordionItem,
   AccordionPanel,
 } from "@fluentui/react-components";
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { StopWithDistance } from "../../models/db.js";
@@ -14,22 +13,21 @@ import type {
   RoutesJson,
 } from "../../models/etaJson.js";
 import type {
+  SettingsState,
   StopBookmark,
-  settingsRedux,
-  stopBookmarksRedux,
+  StopBookmarksState,
 } from "../../models/etaObjects.js";
 import type {
   parsedVehicleLocation,
   SubwayStations,
   SubwayStop,
 } from "../../models/ttc.js";
-import { store } from "../../store/index.js";
-import { settingsSelectors } from "../../store/settings/slice.js";
+import { useSettingsStore } from "../../store/index.js";
 import { fluentStyles } from "../../styles/fluent.js";
 
 export default function RawDisplay(props: {
   data:
-    | stopBookmarksRedux
+    | StopBookmarksState
     | parsedVehicleLocation
     | StopBookmark[]
     | EtaPredictionJson
@@ -37,21 +35,14 @@ export default function RawDisplay(props: {
     | RoutesJson
     | SubwayStations
     | SubwayStop
-    | settingsRedux
+    | SettingsState
     | StopWithDistance[];
 }) {
   const fluentStyle = fluentStyles();
   const { t } = useTranslation();
 
-  const settings = settingsSelectors.selectAll(store.getState().settings);
-
-  const devModeValue = settingsSelectors.selectById(
-    store.getState().settings,
-    "devMode"
-  );
-  const isInDevMode = useMemo(
-    () => (devModeValue ? devModeValue.value === "true" : false),
-    [settings]
+  const isInDevMode = useSettingsStore(
+    (state) => state.entities.devMode?.value === "true"
   );
 
   const rawDisplay = (

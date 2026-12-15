@@ -3,8 +3,7 @@ import { ArrowRight12Filled } from "@fluentui/react-icons";
 import { type SetStateAction, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { stopBookmarksRedux } from "../../models/etaObjects.js";
-import { useAppSelector } from "../../store/index.js";
+import { useStopBookmarksStore } from "../../store/index.js";
 import style from "./StopSearch.module.css";
 
 export default function StopSearch({
@@ -18,13 +17,7 @@ export default function StopSearch({
 }) {
   const { t } = useTranslation();
 
-  const stopBookmarks: stopBookmarksRedux = useAppSelector(
-    (state: { stopBookmarks: stopBookmarksRedux }) => state.stopBookmarks
-  );
-
-  const bookmarksSaved = useMemo(() => {
-    return stopBookmarks.ids.length > 0;
-  }, [stopBookmarks.ids.length]);
+  const bookmarksSaved = useStopBookmarksStore((state) => state.ids.length > 0);
 
   const [stopInput, setStopInput] = useState("");
   const handleStopChange = useCallback(

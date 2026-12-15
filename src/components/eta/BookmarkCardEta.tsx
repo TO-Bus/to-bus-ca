@@ -2,8 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import type { EtaBusWithID, LineStopEta } from "../../models/etaObjects.js";
-import { store } from "../../store/index.js";
-import { subwayDbSelectors } from "../../store/suwbayDb/slice.js";
+import { useSubwayDbStore } from "../../store/index.js";
 import { EtaCard } from "../etaCard/EtaCard.js";
 import { ttcStopPrediction, ttcSubwayPredictions } from "../fetch/queries.js";
 import { etaParser } from "../parser/etaParser.js";
@@ -76,13 +75,15 @@ export function BookmarkCardEta(props: { item: LineStopEta }) {
     : `/stops/${props.item.stopTag}`;
 
   const item = props.item;
+  const subwayStopName = useSubwayDbStore((state) =>
+    item.type === "ttc-subway" && props.item.stopTag
+      ? state.entities[props.item.stopTag]?.stop?.name
+      : undefined
+  );
 
   const name =
     item.type === "ttc-subway" && props.item.stopTag
-      ? (subwayDbSelectors.selectById(
-          store.getState().subwayDb,
-          props.item.stopTag
-        )?.stop?.name ?? props.item.routeName)
+      ? (subwayStopName ?? props.item.routeName)
       : props.item.stopName;
 
   const direction = useMemo(() => {

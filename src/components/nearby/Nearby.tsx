@@ -3,11 +3,7 @@ import { Info16Regular } from "@fluentui/react-icons";
 import { useCallback, useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import useNavigate from "../../routes/navigate.js";
-import { store, useAppDispatch } from "../../store/index.js";
-import {
-  changeSettings,
-  settingsSelectors,
-} from "../../store/settings/slice.js";
+import { useSettingsStore } from "../../store/index.js";
 import { addStops, getSize } from "../../store/ttcStopsDb.js";
 import StopSearch from "../search/StopSearch.js";
 import style from "./Nearby.module.css";
@@ -31,16 +27,15 @@ export default function Nearby() {
     [navigate]
   );
 
-  const defaultProvideLocationValue = settingsSelectors.selectById(
-    store.getState().settings,
-    "defaultProvideLocation"
+  const defaultProvideLocationValue = useSettingsStore(
+    (state) => state.entities.defaultProvideLocation
   );
   const [locationMode, setLocationMode] = useState(
     typeof defaultProvideLocationValue !== "undefined"
       ? defaultProvideLocationValue.value === "true"
       : false
   );
-  const dispatch = useAppDispatch();
+  const changeSettings = useSettingsStore((state) => state.changeSettings);
   const [isLoadingLocation, setIsLoadingLocation] = useState<boolean>(false);
 
   useEffect(() => {
@@ -95,15 +90,13 @@ export default function Nearby() {
     }) => {
       const valueString = ev.currentTarget.checked.toString();
       setLocationMode(ev.currentTarget.checked);
-      dispatch(
-        changeSettings({
-          id: "defaultProvideLocation",
-          name: "defaultProvideLocation",
-          value: valueString,
-        })
-      );
+      changeSettings({
+        id: "defaultProvideLocation",
+        name: "defaultProvideLocation",
+        value: valueString,
+      });
     },
-    [setLocationMode]
+    [changeSettings, setLocationMode]
   );
 
   return (

@@ -15,9 +15,7 @@ import FavouriteEta from "../components/eta/FavouriteEta.js";
 import Nearby from "../components/nearby/Nearby.js";
 import StopSearch from "../components/search/StopSearch.js";
 import LayoutToolbar from "../components/settings/LayoutToolbar.js";
-import { stopBookmarksSelectors } from "../store/bookmarks/slice.js";
-import { store, useAppDispatch } from "../store/index.js";
-import { changeSettings, settingsSelectors } from "../store/settings/slice.js";
+import { useSettingsStore, useStopBookmarksStore } from "../store/index.js";
 import style from "./Home.module.css";
 import useNavigate from "./navigate.js";
 import Search from "./Search.js";
@@ -25,10 +23,9 @@ import Search from "./Search.js";
 export default function Home() {
   const { t } = useTranslation();
 
-  const dispatch = useAppDispatch();
-  const defaultHomeTabValue = settingsSelectors.selectById(
-    store.getState().settings,
-    "defaultHomeTab"
+  const changeSettings = useSettingsStore((state) => state.changeSettings);
+  const defaultHomeTabValue = useSettingsStore(
+    (state) => state.entities.defaultHomeTab
   ) ?? { value: "favourites" };
   const [enabledTab, setEnabledTab] = useState<TabValue>(
     defaultHomeTabValue.value ?? "favourites"
@@ -37,15 +34,13 @@ export default function Home() {
   const handleTabClick = useCallback(
     (_event: SelectTabEvent, data: SelectTabData) => {
       setEnabledTab(data.value);
-      dispatch(
-        changeSettings({
-          id: "defaultHomeTab",
-          name: "defaultHomeTab",
-          value: `${data.value}`,
-        })
-      );
+      changeSettings({
+        id: "defaultHomeTab",
+        name: "defaultHomeTab",
+        value: `${data.value}`,
+      });
     },
-    [enabledTab]
+    [changeSettings]
   );
   return (
     <main className="home-page">
@@ -79,8 +74,8 @@ export default function Home() {
 
 function HomeBookmarks() {
   const { t } = useTranslation();
-  const stopBookmarks = stopBookmarksSelectors.selectAll(
-    store.getState().stopBookmarks
+  const hasStopBookmarks = useStopBookmarksStore(
+    (state) => state.ids.length > 0
   );
   const { navigate } = useNavigate();
 
@@ -91,7 +86,7 @@ function HomeBookmarks() {
     [navigate]
   );
 
-  if (stopBookmarks.length === 0) {
+  if (!hasStopBookmarks) {
     return (
       <section className="item-info-placeholder">
         <StopSearch onValidSubmit={onSearchSubmit} />

@@ -1,18 +1,20 @@
 import { Button, Text } from "@fluentui/react-components";
 import { useCallback } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 
-import type { stopBookmarksRedux } from "../../models/etaObjects.js";
-import { clearStopBookmarks } from "../../store/bookmarks/slice.js";
-import { useAppDispatch, useAppSelector } from "../../store/index.js";
+import type { StopBookmarksState } from "../../models/etaObjects.js";
+import { useStopBookmarksStore } from "../../store/index.js";
 import RawDisplay from "../rawDisplay/RawDisplay.js";
 import { BookmarkCard } from "./BookmarkCard.js";
 
 export default function Bookmark() {
-  const stopBookmarks: stopBookmarksRedux = useAppSelector(
-    (state: { stopBookmarks: stopBookmarksRedux }) => state.stopBookmarks
+  const stopBookmarks: StopBookmarksState = useStopBookmarksStore(
+    useShallow((state) => ({ ids: state.ids, entities: state.entities }))
   );
-  const dispatch = useAppDispatch();
+  const clearStopBookmarks = useStopBookmarksStore(
+    (state) => state.clearStopBookmarks
+  );
   const { t } = useTranslation();
   const bookmarks = stopBookmarks.ids.map((item: number) => {
     return <BookmarkCard key={item} id={item} />;
@@ -21,16 +23,20 @@ export default function Bookmark() {
   let fetchUrl = "";
 
   for (const id of stopBookmarks.ids) {
-    const ttcStop = stopBookmarks.entities[id].ttcId;
+    const bookmark = stopBookmarks.entities[id];
+    if (!bookmark) {
+      continue;
+    }
+    const ttcStop = bookmark.ttcId;
 
-    for (const line of stopBookmarks.entities[id].lines) {
+    for (const line of bookmark.lines) {
       fetchUrl = fetchUrl.concat(`&stops=${Number.parseInt(line)}|${ttcStop}`);
     }
   }
 
   const clearAllBookmarks = useCallback(() => {
-    dispatch(clearStopBookmarks());
-  }, []);
+    clearStopBookmarks();
+  }, [clearStopBookmarks]);
 
   return (
     <article className="bookmark-container">

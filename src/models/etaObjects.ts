@@ -1,5 +1,5 @@
 import type { EtaBus } from "./etaJson.js";
-import type { SubwayStopInfo } from "./ttc.js";
+import type { RouteBranchStops } from "./ttc.js";
 
 export interface LineStopElement {
   id: number;
@@ -31,9 +31,14 @@ export interface LineStop {
   stopId: number;
 }
 
-export interface SubwayDbRedux {
+export interface SubwayDbStop {
+  id: number;
+  stop: RouteBranchStops;
+}
+
+export interface SubwayDbState {
   ids: number[];
-  entities: Record<number, SubwayStopInfo>;
+  entities: Record<number, SubwayDbStop>;
 }
 
 export interface StopBookmark {
@@ -47,20 +52,20 @@ export interface StopBookmark {
   directions?: { direction: string; line: string }[];
 }
 
-export interface stopBookmarksRedux {
+export interface StopBookmarksState {
   ids: number[];
   entities: Record<number, StopBookmark>;
 }
 
-export interface settingsItem {
+export interface SettingsItem {
   id: string;
   name: string;
   value: string;
 }
 
-export interface settingsRedux {
+export interface SettingsState {
   ids: string[];
-  entities: Record<number, settingsItem[]>;
+  entities: Record<string, SettingsItem>;
 }
 
 export interface stopBookmarkWithEta extends StopBookmark {

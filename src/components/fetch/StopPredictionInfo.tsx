@@ -5,7 +5,7 @@ import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { EtaBusWithID } from "../../models/etaObjects.js";
-import { useAppSelector } from "../../store/index.js";
+import { useSettingsStore } from "../../store/index.js";
 import { getStop } from "../../store/ttcStopsDb.js";
 import { DirectionBadge } from "../badges.js";
 import { BookmarkButton } from "../bookmarks/BookmarkButton.js";
@@ -59,8 +59,8 @@ export default function StopPredictionInfo(props: {
     setLastUpdatedAt(Date.now());
   }, []);
 
-  const unifiedEtaValue = useAppSelector(
-    (state) => state.settings?.entities?.unifiedEta?.value === "true"
+  const unifiedEtaValue = useSettingsStore(
+    (state) => state.entities.unifiedEta?.value === "true"
   );
 
   const etaDb = useMemo(() => {
