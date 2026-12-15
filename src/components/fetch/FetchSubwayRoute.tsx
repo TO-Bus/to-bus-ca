@@ -9,8 +9,7 @@ import { type JSX, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { SubwayStopInfo } from "../../models/ttc.js";
-import { useAppDispatch } from "../../store/index.js";
-import { addStop } from "../../store/suwbayDb/slice.js";
+import { useSubwayDbStore } from "../../store/index.js";
 import { SubwayAccordions } from "../accordions/SubwayAccordions.js";
 import RawDisplay from "../rawDisplay/RawDisplay.js";
 import styles from "./FetchSubwayRoute.module.css";
@@ -52,7 +51,7 @@ function RouteInfo(props: { line: number }): JSX.Element {
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number>(Date.now());
   const { t } = useTranslation();
 
-  const dispatch = useAppDispatch();
+  const addStops = useSubwayDbStore((state) => state.addStops);
 
   const ttcSubwayLineResponse = useQuery({
     ...ttcRouteBasic(lineNum),
@@ -61,18 +60,15 @@ function RouteInfo(props: { line: number }): JSX.Element {
   });
 
   function setSubwayDb(subwayApiRes: SubwayStopInfo[]) {
-    subwayApiRes
+    const stops = subwayApiRes
       .filter((element) => element.routeBranch.headsign)
-      .forEach((route) => {
-        route.routeBranchStops.forEach((stop) => {
-          dispatch(
-            addStop({
-              id: Number.parseInt(stop.code),
-              stop,
-            })
-          );
-        });
-      });
+      .flatMap((route) =>
+        route.routeBranchStops.map((stop) => ({
+          id: Number.parseInt(stop.code),
+          stop,
+        }))
+      );
+    addStops(stops);
   }
 
   useEffect(() => {

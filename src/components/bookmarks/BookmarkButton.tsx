@@ -3,36 +3,31 @@ import {
   BookmarkAdd24Regular,
   BookmarkOff24Filled,
 } from "@fluentui/react-icons";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
-import type {
-  StopBookmark,
-  stopBookmarksRedux,
-} from "../../models/etaObjects.js";
-import {
-  addStopBookmark,
-  removeStopBookmark,
-} from "../../store/bookmarks/slice.js";
-import { useAppDispatch, useAppSelector } from "../../store/index.js";
+import type { StopBookmark } from "../../models/etaObjects.js";
+import { useStopBookmarksStore } from "../../store/index.js";
 
 export function BookmarkButton(props: StopBookmark) {
   const { t } = useTranslation();
-  const dispatch = useAppDispatch();
-  const stopBookmarks: stopBookmarksRedux = useAppSelector(
-    (state) => state.stopBookmarks
+  const isBookmarked = useStopBookmarksStore((state) =>
+    state.ids.includes(props.stopId)
   );
-  const isBookmarked = useMemo(() => {
-    return stopBookmarks.ids.includes(props.stopId);
-  }, [stopBookmarks, props.stopId]);
+  const addStopBookmark = useStopBookmarksStore(
+    (state) => state.addStopBookmark
+  );
+  const removeStopBookmark = useStopBookmarksStore(
+    (state) => state.removeStopBookmark
+  );
 
   const checkBookmarkStatus = useCallback(() => {
     if (isBookmarked) {
-      dispatch(removeStopBookmark(props.stopId));
+      removeStopBookmark(props.stopId);
     } else {
-      dispatch(addStopBookmark(props));
+      addStopBookmark(props);
     }
-  }, [dispatch, isBookmarked, props]);
+  }, [addStopBookmark, isBookmarked, props, removeStopBookmark]);
 
   return (
     <ToggleButton

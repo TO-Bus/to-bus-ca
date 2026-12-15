@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { StopWithDistance } from "../../models/db.js";
-import { store } from "../../store/index.js";
-import { subwayDbSelectors } from "../../store/suwbayDb/slice.js";
+import { useSubwayDbStore } from "../../store/index.js";
 import { getStopsWithinRange } from "../../store/ttcStopsDb.js";
 import RawDisplay from "../rawDisplay/RawDisplay.js";
 import { distanceOfTwoCoordinates } from "./coordinate-utils.js";
@@ -20,7 +19,15 @@ export default function NearbyList(props: {
 
   const [stopsList, setStopsList] = useState<StopWithDistance[]>([]);
 
-  const subwayStops = subwayDbSelectors.selectAll(store.getState().subwayDb);
+  const subwayIds = useSubwayDbStore((state) => state.ids);
+  const subwayEntities = useSubwayDbStore((state) => state.entities);
+  const subwayStops = useMemo(
+    () =>
+      subwayIds
+        .map((id) => subwayEntities[id])
+        .filter((stop) => stop !== undefined),
+    [subwayIds, subwayEntities]
+  );
 
   const subwayStopsDistance = useMemo(() => {
     if (!props.coordinate.lat || !props.coordinate.lon) {
@@ -37,7 +44,7 @@ export default function NearbyList(props: {
         ),
       };
     });
-  }, [stopsList, props.coordinate]);
+  }, [stopsList, subwayStops, props.coordinate]);
 
   const busAndSubwayStops = useMemo(() => {
     if (!stopsList.length) {

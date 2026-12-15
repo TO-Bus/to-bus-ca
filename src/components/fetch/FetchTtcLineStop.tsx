@@ -12,8 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import type { NextBusBasic } from "../../models/ttc.js";
-import { store } from "../../store/index.js";
-import { subwayDbSelectors } from "../../store/suwbayDb/slice.js";
+import { useSubwayDbStore } from "../../store/index.js";
 import { getStop } from "../../store/ttcStopsDb.js";
 import { BookmarkButton } from "../bookmarks/BookmarkButton.js";
 import CountdownGroup from "../countdown/CountdownGroup.js";
@@ -82,9 +81,8 @@ function FetchTtcLineStop(props: {
     fetchPredictions();
   }, []);
 
-  const stationInfo = subwayDbSelectors.selectById(
-    store.getState().subwayDb,
-    props.stopNum
+  const stationInfo = useSubwayDbStore(
+    (state) => state.entities[props.stopNum]
   );
 
   const ttcSubwayEtas = useMemo(() => {

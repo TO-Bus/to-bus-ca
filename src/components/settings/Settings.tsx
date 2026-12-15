@@ -15,41 +15,31 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { useShallow } from "zustand/react/shallow";
 
-import type { settingsRedux } from "../../models/etaObjects.js";
+import type { SettingsState } from "../../models/etaObjects.js";
 import useNavigate from "../../routes/navigate.js";
-import { store, useAppDispatch, useAppSelector } from "../../store/index.js";
-import {
-  changeSettings,
-  settingsSelectors,
-} from "../../store/settings/slice.js";
+import { useSettingsStore } from "../../store/index.js";
 import { fluentStyles } from "../../styles/fluent.js";
 import RawDisplay from "../rawDisplay/RawDisplay.js";
 import style from "./Settings.module.css";
 
 export function Settings() {
-  const settings: settingsRedux = useAppSelector((state) => state.settings);
-
-  const devModeValue = settingsSelectors.selectById(
-    store.getState().settings,
-    "devMode"
+  const settings: SettingsState = useSettingsStore(
+    useShallow((state) => ({ ids: state.ids, entities: state.entities }))
   );
+
+  const devModeValue = settings.entities.devMode;
   const [devMode, setDevMode] = useState(
     typeof devModeValue !== "undefined" ? devModeValue.value === "true" : false
   );
-  const unifiedEtaValue = settingsSelectors.selectById(
-    store.getState().settings,
-    "unifiedEta"
-  );
+  const unifiedEtaValue = settings.entities.unifiedEta;
   const [unifiedEta, setUnifiedEta] = useState(
     typeof unifiedEtaValue !== "undefined"
       ? unifiedEtaValue.value !== "false"
       : true
   );
-  const etasOnBookmarksValue = settingsSelectors.selectById(
-    store.getState().settings,
-    "etasOnBookmarks"
-  );
+  const etasOnBookmarksValue = settings.entities.etasOnBookmarks;
   const [etasOnBookmarks, setEtasOnBookmarks] = useState(
     typeof etasOnBookmarksValue !== "undefined"
       ? etasOnBookmarksValue.value
@@ -57,7 +47,7 @@ export function Settings() {
   );
   const { t, i18n } = useTranslation();
   const fluentStyle = fluentStyles();
-  const dispatch = useAppDispatch();
+  const changeSettings = useSettingsStore((state) => state.changeSettings);
 
   const handleLangChange = useCallback(
     (_: FormEvent<HTMLDivElement>, data: { value?: string }) => {
@@ -69,29 +59,25 @@ export function Settings() {
   const handleUnifiedEtaChange = useCallback(
     (_: FormEvent<HTMLDivElement>, data: { value?: string }) => {
       setUnifiedEta(data.value === "true");
-      dispatch(
-        changeSettings({
-          id: "unifiedEta",
-          name: "unifiedEta",
-          value: (data.value === "true").toString(),
-        })
-      );
+      changeSettings({
+        id: "unifiedEta",
+        name: "unifiedEta",
+        value: (data.value === "true").toString(),
+      });
     },
-    [setUnifiedEta]
+    [changeSettings, setUnifiedEta]
   );
 
   const handleEtasOnBookmark = useCallback(
     (_: FormEvent<HTMLDivElement>, data: { value?: string }) => {
       setEtasOnBookmarks(data.value ?? "1");
-      dispatch(
-        changeSettings({
-          id: "etasOnBookmarks",
-          name: "etasOnBookmarks",
-          value: data.value ?? "1",
-        })
-      );
+      changeSettings({
+        id: "etasOnBookmarks",
+        name: "etasOnBookmarks",
+        value: data.value ?? "1",
+      });
     },
-    [setEtasOnBookmarks]
+    [changeSettings, setEtasOnBookmarks]
   );
 
   const devModeChange = useCallback(
@@ -100,15 +86,13 @@ export function Settings() {
     }) => {
       const valueString = ev.currentTarget.checked.toString();
       setDevMode(ev.currentTarget.checked);
-      dispatch(
-        changeSettings({
-          id: "devMode",
-          name: "devMode",
-          value: valueString,
-        })
-      );
+      changeSettings({
+        id: "devMode",
+        name: "devMode",
+        value: valueString,
+      });
     },
-    [setDevMode]
+    [changeSettings, setDevMode]
   );
 
   // Temp. search box

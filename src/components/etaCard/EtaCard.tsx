@@ -15,8 +15,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import type { EtaBusWithID } from "../../models/etaObjects.js";
-import { editStopBookmark } from "../../store/bookmarks/slice.js";
-import { useAppDispatch, useAppSelector } from "../../store/index.js";
+import { useSettingsStore, useStopBookmarksStore } from "../../store/index.js";
 import { DirectionBadge, TtcBadge } from "../badges.js";
 import { CountdownSec } from "../countdown/CountdownSec.js";
 import style from "./EtaCard.module.css";
@@ -33,8 +32,8 @@ export function EtaCard(props: {
   enabled?: string[];
   direction?: string;
 }) {
-  const etasNumber = useAppSelector(
-    (state) => state.settings?.entities?.etasOnBookmarks?.value
+  const etasNumber = useSettingsStore(
+    (state) => state.entities.etasOnBookmarks?.value
   );
   const uniqueLines = [...new Set(props.lines)];
   const directionArray = props.direction?.split(", ") ?? [];
@@ -153,7 +152,9 @@ function FavouriteEditor(props: {
 
   const { t } = useTranslation();
 
-  const dispatch = useAppDispatch();
+  const editStopBookmark = useStopBookmarksStore(
+    (state) => state.editStopBookmark
+  );
 
   const onChangeFunction = useCallback(
     (line: string) => {
@@ -161,43 +162,28 @@ function FavouriteEditor(props: {
         const cutOffEnabled = [...uniqueLines];
         const cutOffIndex = cutOffEnabled.indexOf(line);
         cutOffEnabled.splice(cutOffIndex, 1);
-        dispatch(
-          editStopBookmark({
-            id: Number.parseInt(props.id),
-            changes: {
-              enabled: cutOffEnabled,
-            },
-          })
-        );
+        editStopBookmark(Number.parseInt(props.id), {
+          enabled: cutOffEnabled,
+        });
       } else {
         const lineArray = [...props.enabled];
         if (lineArray.includes(line)) {
           // Remove
           const lineIndex = lineArray.indexOf(line);
           lineArray.splice(lineIndex, 1);
-          dispatch(
-            editStopBookmark({
-              id: Number.parseInt(props.id),
-              changes: {
-                enabled: lineArray,
-              },
-            })
-          );
+          editStopBookmark(Number.parseInt(props.id), {
+            enabled: lineArray,
+          });
         } else {
           // Add
           lineArray.push(line);
-          dispatch(
-            editStopBookmark({
-              id: Number.parseInt(props.id),
-              changes: {
-                enabled: lineArray,
-              },
-            })
-          );
+          editStopBookmark(Number.parseInt(props.id), {
+            enabled: lineArray,
+          });
         }
       }
     },
-    [uniqueLines, props.enabled]
+    [editStopBookmark, props.enabled, props.id, uniqueLines]
   );
 
   return (
