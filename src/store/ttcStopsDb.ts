@@ -1,37 +1,52 @@
-import { type DBSchema, openDB } from "idb";
+import type { DBSchema } from "idb";
 
 import { distanceOfTwoCoordinates } from "../components/nearby/coordinate-utils.js";
 import type { StopWithDistance } from "../models/db.js";
+import { createIndexedDbEntityStore, openIndexedDb } from "./indexedDb.js";
 
 interface TTCStop extends DBSchema {
   stops: {
     key: string;
-    value: { stopId: string; lat: string; lon: string; tag: string };
-    indexes: { stopId: string; lat: string; lon: string; tag: string };
+    value: {
+      id: string;
+      stopId: string;
+      lat: number;
+      lon: number;
+      tag: string;
+      title: string;
+      lines: string[];
+      directions: string;
+    };
+    indexes: { stopId: string; lat: number; lon: number; tag: string };
   };
 }
 
-const dbPromise = openDB<TTCStop[]>("TTCStops", 2, {
-  async upgrade(db, oldVersion) {
-    const store = db.createObjectStore("stops", {
-      // The 'id' property of the object will be the key.
-      keyPath: "id",
-      // If it isn't explicitly set, create a value by auto incrementing.
-      autoIncrement: true,
-    });
+const dbPromise = openIndexedDb<TTCStop>("TTCStops", 2, {
+  upgrade(db, oldVersion, _newVersion, transaction) {
+    let store: ReturnType<typeof db.createObjectStore>;
+
+    if (oldVersion < 1) {
+      store = db.createObjectStore("stops", { keyPath: "id" });
+    } else {
+      store = transaction.objectStore("stops");
+    }
+
     if ((oldVersion ?? 0) < 1) {
-      // Create an index on the 'lat' & 'lon' property of the objects.
       store.createIndex("lat", "lat");
       store.createIndex("lon", "lon");
     }
     if (oldVersion < 2) {
-      if (store) {
+      if (!store.indexNames.contains("tag")) {
         store.createIndex("tag", "tag");
+      }
+      if (!store.indexNames.contains("stopId")) {
         store.createIndex("stopId", "stopId");
       }
     }
   },
 });
+
+const stopsStore = createIndexedDbEntityStore(dbPromise, "stops");
 
 // Done with Google Gemini
 export async function getStopsWithinRange(
@@ -77,7 +92,7 @@ export async function getStopsWithinRange(
 
 export async function getStopFromStopId(
   id: number
-): Promise<{ title: string; tag: string } | undefined> {
+): Promise<TTCStop["stops"]["value"] | undefined> {
   const db = await dbPromise;
   const indexes = db.transaction("stops").objectStore("stops").indexNames;
   if (indexes.contains("stopId")) {
@@ -87,33 +102,27 @@ export async function getStopFromStopId(
 }
 
 export async function getStop(key: string) {
-  return (await dbPromise).get("stops", key);
+  return stopsStore.get(key);
 }
-export async function addStop(val) {
-  return (await dbPromise).put("stops", val);
+export async function addStop(val: TTCStop["stops"]["value"]) {
+  return stopsStore.put(val);
 }
-export async function addStops(vals) {
-  await clear();
-  const store = (await dbPromise)
-    .transaction("stops", "readwrite")
-    .objectStore("stops");
-  vals.forEach((item) => {
-    store.put({
-      ...item,
-      lon: Number.parseFloat(item.lon),
-      lat: Number.parseFloat(item.lat),
-    });
-  });
+export async function addStops(vals: TTCStop["stops"]["value"][]) {
+  await stopsStore.replace(vals, (item) => ({
+    ...item,
+    lon: Number.parseFloat(item.lon.toString()),
+    lat: Number.parseFloat(item.lat.toString()),
+  }));
 }
 export async function del(key: string) {
-  return (await dbPromise).delete("stops", key);
+  return stopsStore.del(key);
 }
 export async function clear() {
-  return (await dbPromise).clear("stops");
+  return stopsStore.clear();
 }
 export async function keys() {
-  return (await dbPromise).getAllKeys("stops");
+  return stopsStore.keys();
 }
 export async function getSize() {
-  return (await dbPromise).count("stops");
+  return stopsStore.getSize();
 }

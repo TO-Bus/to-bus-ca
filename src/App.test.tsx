@@ -24,5 +24,5 @@ vi.mock("react-i18next", () => ({
 }));
 it('renders "TTC bus app"', () => {
   render(<App />, { wrapper: BrowserRouter });
-  expect(screen.getByText("home.title.name")).toBeInTheDocument();
+  expect(screen.getByText("home.title.name")).not.toBeNull();
 });

@@ -1,3 +1,4 @@
+import { openDB } from "idb";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { StopBookmark } from "../models/etaObjects.js";
@@ -128,6 +129,14 @@ describe("Zustand stores with legacy localStorage compatibility", () => {
     expect(useSubwayDbStore.getState().entities[13800]?.stop.name).toBe(
       "Bloor-Yonge Station - Northbound Platform"
     );
+    expect(window.localStorage.getItem("subwayDb")).toBeNull();
+
+    const db = await openDB("TTCSubwayStops", 1);
+    expect(await db.get("stops", 13800)).toEqual(
+      useSubwayDbStore.getState().entities[13800]
+    );
+    expect(await db.get("metadata", "ids")).toEqual([13800]);
+    db.close();
 
     useSubwayDbStore.getState().addStops([
       {
