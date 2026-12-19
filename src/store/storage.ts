@@ -14,13 +14,15 @@ export function normalizeEntityState<Id extends string | number, T>(
 ): EntityState<Id, T> {
   if (raw && typeof raw === "object") {
     const record = raw as Partial<EntityState<Id, T>>;
-    const ids = Array.isArray(record.ids) ? record.ids : [];
     const entities =
       record.entities &&
       typeof record.entities === "object" &&
       !Array.isArray(record.entities)
         ? record.entities
         : ({} as Record<Id, T>);
+    const ids = Array.isArray(record.ids)
+      ? record.ids.filter((id) => Object.hasOwn(entities, id))
+      : [];
     return { ids, entities };
   }
   return { ids: [], entities: {} as Record<Id, T> };

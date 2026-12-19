@@ -5,13 +5,13 @@ import { EtaCard } from "../etaCard/EtaCard.js";
 
 export function BookmarkCard(props: { id: number }) {
   const id = props.id;
-  const item = useStopBookmarksStore((state) => state.entities[id]);
+  const item = useStopBookmarksStore((state) => state.entities?.[id]);
   const removeStopBookmark = useStopBookmarksStore(
     (state) => state.removeStopBookmark
   );
   const subwayStopName = useSubwayDbStore((state) =>
     item?.type === "ttc-subway" && id
-      ? state.entities[id]?.stop?.name
+      ? state.entities?.[id]?.stop?.name
       : undefined
   );
 

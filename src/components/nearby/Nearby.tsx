@@ -28,7 +28,7 @@ export default function Nearby() {
   );
 
   const defaultProvideLocationValue = useSettingsStore(
-    (state) => state.entities.defaultProvideLocation
+    (state) => state.entities?.defaultProvideLocation
   );
   const [locationMode, setLocationMode] = useState(
     typeof defaultProvideLocationValue !== "undefined"

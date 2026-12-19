@@ -26,17 +26,18 @@ export const useSettingsStore = create<SettingsStore>()(
           return {
             ids,
             entities: {
-              ...state.entities,
+              ...(state.entities ?? {}),
               [setting.id]: setting,
             },
           };
         }),
       removeSettings: (id) =>
         set((state) => {
-          if (!state.entities[id]) {
+          const entities = state.entities ?? {};
+          if (!entities[id]) {
             return state;
           }
-          const { [id]: _, ...restEntities } = state.entities;
+          const { [id]: _, ...restEntities } = entities;
           return {
             ids: state.ids.filter((itemId) => itemId !== id),
             entities: restEntities,

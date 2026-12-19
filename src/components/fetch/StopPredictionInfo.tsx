@@ -60,7 +60,7 @@ export default function StopPredictionInfo(props: {
   }, []);
 
   const unifiedEtaValue = useSettingsStore(
-    (state) => state.entities.unifiedEta?.value === "true"
+    (state) => state.entities?.unifiedEta?.value === "true"
   );
 
   const etaDb = useMemo(() => {

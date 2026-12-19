@@ -33,7 +33,7 @@ export function EtaCard(props: {
   direction?: string;
 }) {
   const etasNumber = useSettingsStore(
-    (state) => state.entities.etasOnBookmarks?.value
+    (state) => state.entities?.etasOnBookmarks?.value
   );
   const uniqueLines = [...new Set(props.lines)];
   const directionArray = props.direction?.split(", ") ?? [];

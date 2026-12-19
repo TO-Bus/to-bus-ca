@@ -23,7 +23,7 @@ export default function Bookmark() {
   let fetchUrl = "";
 
   for (const id of stopBookmarks.ids) {
-    const bookmark = stopBookmarks.entities[id];
+    const bookmark = stopBookmarks.entities?.[id];
     if (!bookmark) {
       continue;
     }

@@ -24,7 +24,7 @@ export default function NearbyList(props: {
   const subwayStops = useMemo(
     () =>
       subwayIds
-        .map((id) => subwayEntities[id])
+        .map((id) => subwayEntities?.[id])
         .filter((stop) => stop !== undefined),
     [subwayIds, subwayEntities]
   );

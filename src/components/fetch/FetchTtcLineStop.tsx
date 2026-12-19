@@ -82,7 +82,7 @@ function FetchTtcLineStop(props: {
   }, []);
 
   const stationInfo = useSubwayDbStore(
-    (state) => state.entities[props.stopNum]
+    (state) => state.entities?.[props.stopNum]
   );
 
   const ttcSubwayEtas = useMemo(() => {
