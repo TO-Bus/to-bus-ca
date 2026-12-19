@@ -6,6 +6,7 @@ import type {
 import {
   Accordion,
   Link as LinkFluent,
+  Switch,
   Tab,
   TabList,
   Text,
@@ -16,9 +17,14 @@ import { type JSX, useCallback, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import type { LineStopElement } from "../../models/etaObjects.js";
-import { StopAccordions } from "../accordions/StopAccordions.js";
+import { useSettingsStore } from "../../store/index.js";
+import {
+  StopAccordions,
+  UnifiedStopList,
+} from "../accordions/StopAccordions.js";
 import { SubwayAccordions } from "../accordions/SubwayAccordions.js";
 import { stopsParser } from "../parser/stopsParser.js";
+import { unifyRouteStops } from "../parser/unifiedRouteStops.js";
 import RawDisplay from "../rawDisplay/RawDisplay.js";
 import style from "./FetchRoute.module.css";
 import { ttcRoute, ttcRouteBasic } from "./queries.js";
@@ -27,6 +33,21 @@ function RouteInfo(props: { line: number }): JSX.Element {
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number>(Date.now());
   const [enabledDir, setEnabledDir] = useState<TabValue>("");
   const { t } = useTranslation();
+  const unifiedRouteStops = useSettingsStore(
+    (state) => state.entities?.unifiedRouteStops?.value !== "false"
+  );
+  const changeSettings = useSettingsStore((state) => state.changeSettings);
+
+  const handleUnifiedRouteStopsChange = useCallback(
+    (event: { currentTarget: { checked: boolean } }) => {
+      changeSettings({
+        id: "unifiedRouteStops",
+        name: "unifiedRouteStops",
+        value: event.currentTarget.checked.toString(),
+      });
+    },
+    [changeSettings]
+  );
 
   const ttcRouteResponse = useQuery({
     ...ttcRoute(props.line),
@@ -69,6 +90,30 @@ function RouteInfo(props: { line: number }): JSX.Element {
     },
     [stopDb]
   );
+
+  const unifiedStopsByDirection = useMemo(() => {
+    const unifiedStops = new Map<string, ReturnType<typeof unifyRouteStops>>();
+    if (!ttcRouteResponse.data || ttcRouteResponse.data.Error) {
+      return unifiedStops;
+    }
+
+    const variantsByDirection = new Map<
+      string,
+      { branch: string; stops: LineStopElement[] }[]
+    >();
+
+    for (const line of ttcRouteResponse.data.route.direction) {
+      const variants = variantsByDirection.get(line.name) ?? [];
+      variants.push({ branch: line.branch, stops: createStopList(line) });
+      variantsByDirection.set(line.name, variants);
+    }
+
+    for (const [direction, variants] of variantsByDirection) {
+      unifiedStops.set(direction, unifyRouteStops(variants));
+    }
+
+    return unifiedStops;
+  }, [createStopList, ttcRouteResponse.data]);
 
   const handleFetchBusClick = useCallback(() => {
     setLastUpdatedAt(Date.now());
@@ -126,61 +171,90 @@ function RouteInfo(props: { line: number }): JSX.Element {
       data.route.direction.forEach((line) => {
         directions.add(line.name);
       });
-      const accordionList: (direction: string) => JSX.Element[] = (
-        direction
-      ) => {
-        return data.route.direction
-          .filter((line) => direction === line.name)
-          .map((line, index) => {
-            const list = createStopList(line);
-
-            return (
-              <StopAccordions
-                key={line.tag}
-                index={index.toString()}
-                title={line.title}
-                direction={line.name}
-                lineNum={line.branch}
-                result={list}
-                tag={line.tag}
-              />
-            );
-          });
-      };
       const directionsArr = Array.from(directions.values());
+      const hasMultipleVariants = directionsArr.some(
+        (direction) =>
+          data.route.direction.filter((line) => line.name === direction)
+            .length > 1
+      );
+      const useUnifiedStopsView = unifiedRouteStops || !hasMultipleVariants;
       if (enabledDir === "") {
         setEnabledDir(directionsArr[0]);
       }
 
       return (
-        <div className="stop-prediction-page">
-          <TabList
-            defaultSelectedValue={enabledDir}
-            className="direction-buttons"
-            onTabSelect={handleDirClick}
-          >
-            {directionsArr.map((direction) => {
-              return (
+        <div className={`stop-prediction-page ${style["route-stops-page"]}`}>
+          <div className={style["route-options"]}>
+            <TabList
+              defaultSelectedValue={enabledDir}
+              className="direction-buttons"
+              onTabSelect={handleDirClick}
+            >
+              {directionsArr.map((direction) => (
                 <Tab key={direction} value={direction}>
                   {direction}
                 </Tab>
-              );
-            })}
-          </TabList>
+              ))}
+            </TabList>
+            {hasMultipleVariants && (
+              <Switch
+                checked={unifiedRouteStops}
+                onChange={handleUnifiedRouteStopsChange}
+                label={t("settings.unifiedRouteStops")}
+              />
+            )}
+          </div>
 
-          {directionsArr.map((direction) => {
-            const accordionItems = accordionList(direction);
-            return (
-              <Accordion
-                collapsible
-                defaultOpenItems={accordionItems.length === 1 ? "0" : ""}
-                className={enabledDir !== direction ? style.hide : undefined}
-                key={direction}
-              >
-                {accordionItems}
-              </Accordion>
-            );
-          })}
+          {useUnifiedStopsView
+            ? directionsArr.map((direction) => {
+                const line = data.route.direction.find(
+                  (routeLine) => routeLine.name === direction
+                );
+                return line ? (
+                  <div
+                    className={
+                      enabledDir !== direction ? style.hide : undefined
+                    }
+                    key={direction}
+                  >
+                    <UnifiedStopList
+                      title={line.title}
+                      direction={direction}
+                      lineNum={props.line}
+                      result={unifiedStopsByDirection.get(direction) ?? []}
+                    />
+                  </div>
+                ) : null;
+              })
+            : directionsArr.map((direction) => {
+                const variants = data.route.direction.filter(
+                  (line) => line.name === direction
+                );
+                return (
+                  <Accordion
+                    collapsible
+                    defaultOpenItems={
+                      variants.length === 1 ? `${direction}-0` : ""
+                    }
+                    className={
+                      enabledDir !== direction ? style.hide : undefined
+                    }
+                    key={direction}
+                  >
+                    {variants.map((line, index) => (
+                      <StopAccordions
+                        key={line.tag}
+                        index={`${direction}-${index}`}
+                        title={line.title}
+                        direction={direction}
+                        lineNum={line.branch}
+                        result={createStopList(line)}
+                        tag={line.tag}
+                      />
+                    ))}
+                  </Accordion>
+                );
+              })}
           <RawDisplay data={data} />
         </div>
       );

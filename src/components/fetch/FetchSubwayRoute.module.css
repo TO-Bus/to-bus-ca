@@ -1,6 +1,14 @@
-.subway-title,
-li button {
-  text-transform: capitalize;
-  white-space: preserve-breaks;
-  text-align: left;
+.subway-route {
+  .subway-title,
+  li button {
+    text-transform: capitalize;
+    white-space: preserve-breaks;
+    text-align: left;
+  }
+
+  .route-options {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+  }
 }

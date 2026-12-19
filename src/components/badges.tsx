@@ -1,4 +1,5 @@
 import { Badge } from "@fluentui/react-components";
+import type { CSSProperties } from "react";
 
 import style from "./badges.module.css";
 
@@ -35,6 +36,43 @@ const customBgColor = (text: string) => {
   }
 };
 
+export function getTtcBadgeDotStyle(
+  text: string
+): CSSProperties & {
+  "--line-dot-background": string;
+  "--line-dot-border": string;
+} {
+  const accent = getTtcBadgeAccent(text);
+  const border = accent
+    ? accent
+    : "var(--colorNeutralForeground1)";
+  const customColor = customBgColor(text);
+  if (customColor) {
+    return {
+      "--line-dot-background": customColor,
+      "--line-dot-border": border,
+    };
+  }
+
+  switch (badgeColor(text)) {
+    case "brand":
+      return {
+        "--line-dot-background": "var(--colorBrandBackground)",
+        "--line-dot-border": border,
+      };
+    case "success":
+      return {
+        "--line-dot-background": "var(--colorPaletteGreenBackground3)",
+        "--line-dot-border": border,
+      };
+    default:
+      return {
+        "--line-dot-background": "var(--colorPaletteRedBackground3)",
+        "--line-dot-border": border,
+      };
+  }
+}
+
 const badgeOutline = (text: string) => {
   const occasional = new Set([10, 99, 101, 115, 119, 160, 162, 167, 169, 176]);
   switch (true) {
@@ -52,21 +90,74 @@ const badgeOutline = (text: string) => {
   }
 };
 
+const badgeBackground = (text: string) => {
+  const customColor = customBgColor(text);
+  if (customColor) {
+    return customColor;
+  }
+
+  switch (badgeColor(text)) {
+    case "brand":
+      return "var(--colorBrandBackground)";
+    case "success":
+      return "var(--colorPaletteGreenBackground3)";
+    case "important":
+      return "var(--colorPaletteRedBackground3)";
+    default:
+      return "var(--colorPaletteRedBackground3)";
+  }
+};
+
+const getTtcBadgeAccent = (text: string) => {
+  if (!text) {
+    return undefined;
+  }
+  if (Number.parseInt(text) <= 6) {
+    return undefined;
+  }
+  if (/^3[\d]{2}.*/.test(text)) {
+    return "#0078d4";
+  }
+  if (/^9[\d]{2}.*/.test(text)) {
+    return undefined;
+  }
+  if (/^5[\d]{2}.*/.test(text)) {
+    return undefined;
+  }
+  if (/^1$/.test(text) || /^2[\d]{2}.*/.test(text) || /^4[\d]{2}.*/.test(text)) {
+    return undefined;
+  }
+  return "#d13438";
+};
+
 export function DirectionBadge(props: { direction: string }) {
   return <Badge className={style["line-badge"]}>{props.direction}</Badge>;
 }
 
-export function TtcBadge(props: { lineNum: string; type?: string }) {
-  const classList =
-    props.type === "standalone"
-      ? [style["line-badge"], style.standalone]
-      : [style["line-badge"]];
+export function TtcBadge(props: {
+  lineNum: string;
+  type?: "standalone" | "compact";
+}) {
+  const classList = [style["line-badge"]];
+  if (props.type === "standalone") {
+    classList.push(style.standalone);
+  }
+  if (props.type === "compact") {
+    classList.push(style.compact);
+  }
+  const background = badgeBackground(props.lineNum);
+  const accent = getTtcBadgeAccent(props.lineNum);
+  const customColor = customBgColor(props.lineNum);
   return (
     <Badge
-      style={{ backgroundColor: customBgColor(props.lineNum) }}
+      style={{
+        backgroundColor: accent ? undefined : customColor || undefined,
+        border: `1px solid ${accent || "var(--colorNeutralForeground1)"}`,
+        color: accent ? accent : `contrast-color(${background})`,
+      }}
       className={classList.join(" ")}
       color={badgeColor(props.lineNum)}
-      appearance={badgeOutline(props.lineNum)}
+      appearance={accent ? "outline" : badgeOutline(props.lineNum)}
       shape="rounded"
     >
       {props.lineNum}
