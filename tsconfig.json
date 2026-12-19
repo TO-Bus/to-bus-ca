@@ -15,5 +15,5 @@
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["src", "vite.config.ts", "@testing-library/jest-dom"]
+  "include": ["src", "vite.config.ts"]
 }

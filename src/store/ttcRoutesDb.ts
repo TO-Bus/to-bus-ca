@@ -1,6 +1,25 @@
-import { openDB } from "idb";
+import type { DBSchema } from "idb";
 
-const dbPromise = openDB("TTCStops", 1, {
+import { createIndexedDbEntityStore, openIndexedDb } from "./indexedDb.js";
+
+interface TTCRoute {
+  tag: string;
+  title: string;
+  [key: string]: unknown;
+}
+
+interface TTCRoutesDb extends DBSchema {
+  routes: {
+    key: string;
+    value: TTCRoute;
+    indexes: {
+      tag: string;
+      title: string;
+    };
+  };
+}
+
+const dbPromise = openIndexedDb<TTCRoutesDb>("TTCRoutes", 1, {
   upgrade(db) {
     const store = db.createObjectStore("routes", {
       keyPath: "tag",
@@ -10,30 +29,26 @@ const dbPromise = openDB("TTCStops", 1, {
   },
 });
 
-export async function getRoute(key) {
-  return (await dbPromise).get("routes", key);
+const routesStore = createIndexedDbEntityStore(dbPromise, "routes");
+
+export async function getRoute(key: string) {
+  return routesStore.get(key);
 }
-export async function addRoute(val) {
-  return (await dbPromise).put("routes", val);
+export async function addRoute(val: TTCRoute) {
+  return routesStore.put(val);
 }
-export async function addRoutes(vals) {
-  await clear();
-  const store = (await dbPromise)
-    .transaction("routes", "readwrite")
-    .objectStore("routes");
-  vals.forEach((item) => {
-    store.put(item);
-  });
+export async function addRoutes(vals: TTCRoute[]) {
+  await routesStore.replace(vals);
 }
-export async function del(key) {
-  return (await dbPromise).delete("routes", key);
+export async function del(key: string) {
+  return routesStore.del(key);
 }
 export async function clear() {
-  return (await dbPromise).clear("routes");
+  return routesStore.clear();
 }
 export async function keys() {
-  return (await dbPromise).getAllKeys("routes");
+  return routesStore.keys();
 }
 export async function getSize() {
-  return (await dbPromise).count("routes");
+  return routesStore.getSize();
 }
