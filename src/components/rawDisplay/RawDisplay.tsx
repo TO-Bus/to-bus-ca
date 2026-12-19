@@ -42,7 +42,7 @@ export default function RawDisplay(props: {
   const { t } = useTranslation();
 
   const isInDevMode = useSettingsStore(
-    (state) => state.entities.devMode?.value === "true"
+    (state) => state.entities?.devMode?.value === "true"
   );
 
   const rawDisplay = (

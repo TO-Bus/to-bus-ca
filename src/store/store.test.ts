@@ -169,5 +169,17 @@ describe("Zustand stores with legacy localStorage compatibility", () => {
     expect(useStopBookmarksStore.getState().entities).toEqual({});
     expect(useSettingsStore.getState().ids).toEqual([]);
     expect(useSettingsStore.getState().entities).toEqual({});
+
+    window.localStorage.setItem(
+      "appSettings",
+      JSON.stringify({
+        ids: ["defaultHomeTab"],
+        entities: null,
+      })
+    );
+    await useSettingsStore.persist.rehydrate();
+
+    expect(useSettingsStore.getState().ids).toEqual([]);
+    expect(useSettingsStore.getState().entities).toEqual({});
   });
 });

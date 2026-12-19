@@ -77,7 +77,7 @@ export function BookmarkCardEta(props: { item: LineStopEta }) {
   const item = props.item;
   const subwayStopName = useSubwayDbStore((state) =>
     item.type === "ttc-subway" && props.item.stopTag
-      ? state.entities[props.item.stopTag]?.stop?.name
+      ? state.entities?.[props.item.stopTag]?.stop?.name
       : undefined
   );
 

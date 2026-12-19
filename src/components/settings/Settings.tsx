@@ -29,17 +29,17 @@ export function Settings() {
     useShallow((state) => ({ ids: state.ids, entities: state.entities }))
   );
 
-  const devModeValue = settings.entities.devMode;
+  const devModeValue = settings.entities?.devMode;
   const [devMode, setDevMode] = useState(
     typeof devModeValue !== "undefined" ? devModeValue.value === "true" : false
   );
-  const unifiedEtaValue = settings.entities.unifiedEta;
+  const unifiedEtaValue = settings.entities?.unifiedEta;
   const [unifiedEta, setUnifiedEta] = useState(
     typeof unifiedEtaValue !== "undefined"
       ? unifiedEtaValue.value !== "false"
       : true
   );
-  const etasOnBookmarksValue = settings.entities.etasOnBookmarks;
+  const etasOnBookmarksValue = settings.entities?.etasOnBookmarks;
   const [etasOnBookmarks, setEtasOnBookmarks] = useState(
     typeof etasOnBookmarksValue !== "undefined"
       ? etasOnBookmarksValue.value

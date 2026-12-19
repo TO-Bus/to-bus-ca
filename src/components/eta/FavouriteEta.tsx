@@ -20,14 +20,14 @@ export default function FavouriteEta() {
   const stopBookmarks = useMemo(
     () =>
       bookmarkIds
-        .map((id) => bookmarkEntities[id])
+        .map((id) => bookmarkEntities?.[id])
         .filter((item) => item !== undefined),
     [bookmarkIds, bookmarkEntities]
   );
   const { t } = useTranslation();
   // const [lastUpdatedAt, setLastUpdatedAt] = useState<number>(0);
   const unifiedEtaValue = useSettingsStore(
-    (state) => state.entities.unifiedEta?.value === "true"
+    (state) => state.entities?.unifiedEta?.value === "true"
   );
 
   let fetchUrl = "";
@@ -59,7 +59,7 @@ export default function FavouriteEta() {
 
         const name =
           item.type === "ttc-subway" && id
-            ? (subwayEntities[id]?.stop?.name ?? item.name)
+            ? (subwayEntities?.[id]?.stop?.name ?? item.name)
             : item.name;
 
         EtaCards.push(

@@ -14,7 +14,7 @@ export default function LayoutToolbar() {
 
   const changeSettings = useSettingsStore((state) => state.changeSettings);
   const unifiedEtaValue = useSettingsStore(
-    (state) => state.entities.unifiedEta?.value === "true"
+    (state) => state.entities?.unifiedEta?.value === "true"
   );
 
   const handleUnifiedEtaChange = useCallback(

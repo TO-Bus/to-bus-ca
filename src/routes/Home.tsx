@@ -25,7 +25,7 @@ export default function Home() {
 
   const changeSettings = useSettingsStore((state) => state.changeSettings);
   const defaultHomeTabValue = useSettingsStore(
-    (state) => state.entities.defaultHomeTab
+    (state) => state.entities?.defaultHomeTab
   ) ?? { value: "favourites" };
   const [enabledTab, setEnabledTab] = useState<TabValue>(
     defaultHomeTabValue.value ?? "favourites"

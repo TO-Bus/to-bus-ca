@@ -21,27 +21,27 @@ export const useStopBookmarksStore = create<StopBookmarksStore>()(
       entities: {},
       addStopBookmark: (bookmark) =>
         set((state) => {
-          if (state.entities[bookmark.stopId]) {
+          if (state.entities?.[bookmark.stopId]) {
             return state;
           }
           const ids = [...state.ids, bookmark.stopId].sort((a, b) => a - b);
           return {
             ids,
             entities: {
-              ...state.entities,
+              ...(state.entities ?? {}),
               [bookmark.stopId]: bookmark,
             },
           };
         }),
       editStopBookmark: (id, changes) =>
         set((state) => {
-          const existing = state.entities[id];
+          const existing = state.entities?.[id];
           if (!existing) {
             return state;
           }
           return {
             entities: {
-              ...state.entities,
+              ...(state.entities ?? {}),
               [id]: {
                 ...existing,
                 ...changes,
@@ -51,10 +51,11 @@ export const useStopBookmarksStore = create<StopBookmarksStore>()(
         }),
       removeStopBookmark: (id) =>
         set((state) => {
-          if (!state.entities[id]) {
+          const entities = state.entities ?? {};
+          if (!entities[id]) {
             return state;
           }
-          const { [id]: _, ...restEntities } = state.entities;
+          const { [id]: _, ...restEntities } = entities;
           return {
             ids: state.ids.filter((itemId) => itemId !== id),
             entities: restEntities,
