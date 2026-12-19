@@ -36,16 +36,21 @@ const customBgColor = (text: string) => {
   }
 };
 
-export function getTtcBadgeDotStyle(
-  text: string
-): CSSProperties & {
+const occasionalRoutes = new Set([
+  10, 99, 101, 115, 119, 160, 162, 167, 169, 176,
+]);
+
+const isOccasionalRoute = (text: string) => {
+  const routeNumber = /^\d+/.exec(text)?.[0];
+  return routeNumber !== undefined && occasionalRoutes.has(Number(routeNumber));
+};
+
+export function getTtcBadgeDotStyle(text: string): CSSProperties & {
   "--line-dot-background": string;
   "--line-dot-border": string;
 } {
   const accent = getTtcBadgeAccent(text);
-  const border = accent
-    ? accent
-    : "var(--colorNeutralForeground1)";
+  const border = accent ? accent : "var(--colorNeutralForeground1)";
   const customColor = customBgColor(text);
   if (customColor) {
     return {
@@ -74,17 +79,14 @@ export function getTtcBadgeDotStyle(
 }
 
 const badgeOutline = (text: string) => {
-  const occasional = new Set([10, 99, 101, 115, 119, 160, 162, 167, 169, 176]);
   switch (true) {
     case /[9][\d]{2}.*/.test(text):
       return "filled";
     case /[3,4][\d]{2}.*/.test(text):
       return "outline";
     default:
-      for (const item of occasional) {
-        if (text.toString().startsWith(item.toString())) {
-          return "outline";
-        }
+      if (isOccasionalRoute(text)) {
+        return "outline";
       }
       return "filled";
   }
@@ -121,10 +123,11 @@ const getTtcBadgeAccent = (text: string) => {
   if (/^9[\d]{2}.*/.test(text)) {
     return undefined;
   }
-  if (/^5[\d]{2}.*/.test(text)) {
-    return undefined;
-  }
-  if (/^1$/.test(text) || /^2[\d]{2}.*/.test(text) || /^4[\d]{2}.*/.test(text)) {
+  if (
+    /^1$/.test(text) ||
+    /^2[\d]{2}.*/.test(text) ||
+    /^4[\d]{2}.*/.test(text)
+  ) {
     return undefined;
   }
   return "#d13438";
@@ -148,16 +151,28 @@ export function TtcBadge(props: {
   const background = badgeBackground(props.lineNum);
   const accent = getTtcBadgeAccent(props.lineNum);
   const customColor = customBgColor(props.lineNum);
+  const hasLocalBackground =
+    accent === "#d13438" && !isOccasionalRoute(props.lineNum);
   return (
     <Badge
       style={{
-        backgroundColor: accent ? undefined : customColor || undefined,
+        backgroundColor: hasLocalBackground
+          ? "var(--colorPaletteRedBackground3)"
+          : accent || isOccasionalRoute(props.lineNum)
+            ? "transparent"
+            : customColor || undefined,
         border: `1px solid ${accent || "var(--colorNeutralForeground1)"}`,
-        color: accent ? accent : `contrast-color(${background})`,
+        color: hasLocalBackground
+          ? `contrast-color(${background})`
+          : accent
+            ? accent
+            : `contrast-color(${background})`,
       }}
       className={classList.join(" ")}
       color={badgeColor(props.lineNum)}
-      appearance={accent ? "outline" : badgeOutline(props.lineNum)}
+      appearance={
+        accent && !hasLocalBackground ? "outline" : badgeOutline(props.lineNum)
+      }
       shape="rounded"
     >
       {props.lineNum}
