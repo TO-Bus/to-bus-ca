@@ -13,7 +13,7 @@ import {
   Title1,
 } from "@fluentui/react-components";
 import { useQuery } from "@tanstack/react-query";
-import { type JSX, useCallback, useMemo, useState } from "react";
+import { type ReactElement, useCallback, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import type { LineStopElement } from "../../models/etaObjects.js";
@@ -23,13 +23,15 @@ import {
   UnifiedStopList,
 } from "../accordions/StopAccordions.js";
 import { SubwayAccordions } from "../accordions/SubwayAccordions.js";
+import { createRouteStopList } from "../parser/routeStopNavigation.js";
 import { stopsParser } from "../parser/stopsParser.js";
+import type { UnifiedRouteStop } from "../parser/unifiedRouteStops.js";
 import { unifyRouteStops } from "../parser/unifiedRouteStops.js";
 import RawDisplay from "../rawDisplay/RawDisplay.js";
 import style from "./FetchRoute.module.css";
 import { ttcRoute, ttcRouteBasic } from "./queries.js";
 
-function RouteInfo(props: { line: number }): JSX.Element {
+function RouteInfo(props: { line: number }): ReactElement {
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number>(Date.now());
   const [enabledDir, setEnabledDir] = useState<TabValue>("");
   const { t } = useTranslation();
@@ -68,31 +70,13 @@ function RouteInfo(props: { line: number }): JSX.Element {
   }, [ttcRouteResponse.data]);
 
   const createStopList = useCallback(
-    (stuff: { stop: { tag: string }[] }) => {
-      const result: LineStopElement[] = [];
-
-      for (const element of stuff.stop) {
-        const matchingStop = stopDb.find(
-          (searching) => Number.parseInt(element.tag) === searching.id
-        );
-
-        // skip not found data
-        if (!matchingStop) {
-          continue;
-        }
-
-        result.push({
-          ...matchingStop,
-          key: matchingStop?.id ?? 0,
-        });
-      }
-      return result;
-    },
+    (route: { stop: { tag: string }[] }): LineStopElement[] =>
+      createRouteStopList(route, stopDb),
     [stopDb]
   );
 
   const unifiedStopsByDirection = useMemo(() => {
-    const unifiedStops = new Map<string, ReturnType<typeof unifyRouteStops>>();
+    const unifiedStops = new Map<string, UnifiedRouteStop[]>();
     if (!ttcRouteResponse.data || ttcRouteResponse.data.Error) {
       return unifiedStops;
     }
@@ -127,7 +111,7 @@ function RouteInfo(props: { line: number }): JSX.Element {
   if (ttcRouteBasicResponse.data) {
     const data = ttcRouteBasicResponse.data;
     if (!data.Error) {
-      const accordionList: JSX.Element[] = data.routeBranchesWithStops
+      const accordionList: ReactElement[] = data.routeBranchesWithStops
         .filter((element) => element.routeBranch.headsign)
         .map((element) => {
           return (

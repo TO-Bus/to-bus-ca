@@ -1,8 +1,16 @@
 import { Button, Title1 } from "@fluentui/react-components";
 import { ArrowClockwise24Regular } from "@fluentui/react-icons";
-import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import {
+  lazy,
+  type ReactElement,
+  Suspense,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
 
 import type { EtaBusWithID } from "../../models/etaObjects.js";
 import { useSettingsStore } from "../../store/index.js";
@@ -13,10 +21,18 @@ import CountdownGroup from "../countdown/CountdownGroup.js";
 import { CountdownRow } from "../countdown/CountdownRow.js";
 import SMSButton from "../eta/SMSButton.js";
 import { etaParser } from "../parser/etaParser.js";
+import {
+  getRouteStopNavigation,
+  normalizeRouteDirection,
+} from "../parser/routeStopNavigation.js";
 import RawDisplay from "../rawDisplay/RawDisplay.js";
 import LayoutToolbar from "../settings/LayoutToolbar.js";
 import style from "./FetchStop.module.css";
-import { ttcStopPrediction } from "./queries.js";
+import { ttcRoute, ttcStopPrediction } from "./queries.js";
+import {
+  StopNavigationDialog,
+  type StopNavigationItem,
+} from "./StopNavigationDialog.js";
 
 const TtcAlertList = lazy(() => import("../alerts/TtcAlertList.js"));
 const StopVehiclesPosition = lazy(
@@ -37,9 +53,25 @@ function RefreshButton({
   );
 }
 
+function StopHeader(props: {
+  stopId: number;
+  directions: Set<string>;
+}): ReactElement {
+  const { stopId, directions } = props;
+
+  return (
+    <span className={style["top-row"]}>
+      Stop {stopId}
+      {directions.size === 1 && (
+        <DirectionBadge direction={Array.from(directions.values())[0]} />
+      )}
+    </span>
+  );
+}
+
 export default function StopPredictionInfo(props: {
   stopId: number;
-}): JSX.Element {
+}): ReactElement {
   const stopData = useQuery({
     queryKey: ["stop-data", props.stopId],
     queryFn: async () => {
@@ -49,6 +81,8 @@ export default function StopPredictionInfo(props: {
   });
   const stopId = props.stopId;
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number>(Date.now());
+  const [isStopDialogOpen, setIsStopDialogOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
   const ttcStopPredictionResponse = useQuery({
     ...ttcStopPrediction(stopId),
@@ -72,7 +106,15 @@ export default function StopPredictionInfo(props: {
 
   const directionsList = useMemo(() => {
     return etaDb.flatMap((item) => {
-      return { direction: item.direction, line: item.line };
+      if (!item.direction) {
+        return [];
+      }
+      const direction = item.direction;
+      const lines = Array.isArray(item.line) ? item.line : [item.line];
+      return lines.map((line) => ({
+        direction,
+        line,
+      }));
     });
   }, [etaDb]);
 
@@ -95,11 +137,118 @@ export default function StopPredictionInfo(props: {
       ...new Set(etaDb.map((item) => Number.parseInt(item.line.toString()))),
     ];
   }, [etaDb]);
+  const preferredLine = Number.parseInt(searchParams.get("line") ?? "");
+  const preferredDirection = normalizeRouteDirection(
+    searchParams.get("direction") ?? undefined
+  );
+  const routeLineList = useMemo(() => {
+    const lines = [...lineList];
+    if (Number.isFinite(preferredLine)) {
+      lines.push(preferredLine);
+    }
+    return [...new Set(lines)]
+      .filter((line) => Number.isFinite(line))
+      .sort((a, b) => b - a);
+  }, [lineList, preferredLine]);
+  const routeResponses = useQueries({
+    queries: routeLineList.map((line) => ttcRoute(line)),
+  });
+  const stopNavigation = useMemo(
+    () =>
+      routeResponses.flatMap((response, index) => {
+        const line = routeLineList[index];
+        if (!response.data || line === undefined) {
+          return [];
+        }
+
+        return getRouteStopNavigation(response.data, stopId).flatMap(
+          (navigation) => {
+            const matchingEta = etaDb.filter(
+              (item) =>
+                Number.parseInt(item.line.toString()) === line &&
+                normalizeRouteDirection(item.direction) ===
+                  normalizeRouteDirection(navigation.direction)
+            );
+            if (matchingEta.length === 0) {
+              if (
+                line === preferredLine &&
+                normalizeRouteDirection(navigation.direction) ===
+                  preferredDirection
+              ) {
+                return [
+                  {
+                    ...navigation,
+                    line,
+                    routeLabels: [line.toString()],
+                    hasEta: false,
+                  },
+                ];
+              }
+              return [];
+            }
+
+            return [
+              {
+                ...navigation,
+                line,
+                routeLabels: [
+                  ...new Set(matchingEta.map((item) => item.line.toString())),
+                ],
+                hasEta: matchingEta.some(
+                  (item) => (item.etas ?? []).length > 0
+                ),
+              },
+            ];
+          }
+        );
+      }),
+    [
+      etaDb,
+      preferredDirection,
+      preferredLine,
+      routeLineList,
+      routeResponses,
+      stopId,
+    ]
+  );
+  const selectedNavigation =
+    stopNavigation.find(
+      (navigation) =>
+        navigation.line === preferredLine &&
+        normalizeRouteDirection(navigation.direction) === preferredDirection
+    ) ??
+    stopNavigation
+      .filter((navigation) => navigation.hasEta)
+      .sort((a, b) => {
+        const getNextEta = (item: StopNavigationItem) => {
+          const etaTimes = etaDb
+            .filter(
+              (eta) =>
+                Number.parseInt(eta.line.toString()) === item.line &&
+                normalizeRouteDirection(eta.direction) ===
+                  normalizeRouteDirection(item.direction)
+            )
+            .flatMap((eta) =>
+              (eta.etas ?? []).map((prediction) => prediction.epochTime)
+            );
+          return etaTimes.length > 0
+            ? Math.min(...etaTimes)
+            : Number.POSITIVE_INFINITY;
+        };
+        return getNextEta(a) - getNextEta(b) || b.line - a.line;
+      })[0] ??
+    stopNavigation.sort((a, b) => b.line - a.line)[0];
+  const handleNavigationSelect = (navigation: StopNavigationItem) => {
+    setSearchParams({
+      line: navigation.line.toString(),
+      direction: navigation.direction,
+    });
+  };
 
   if (ttcStopPredictionResponse.data) {
     const data = ttcStopPredictionResponse.data;
     if (data.Error === undefined) {
-      let listContent: JSX.Element[] = [];
+      let listContent: ReactElement[] = [];
       if (unifiedEtaValue) {
         listContent = unifiedEta.map((element, index) => {
           return (
@@ -132,14 +281,19 @@ export default function StopPredictionInfo(props: {
         <div className="countdown-list-container">
           {etaDb[0] && (
             <>
-              <span className={style["top-row"]}>
-                Stop {stopId}
-                {directions.size === 1 && (
-                  <DirectionBadge
-                    direction={Array.from(directions.values())[0]}
+              <div className={style["stop-header-row"]}>
+                <StopHeader stopId={stopId} directions={directions} />
+                {stopNavigation.length > 0 && (
+                  <StopNavigationDialog
+                    stopNavigation={stopNavigation}
+                    selectedNavigation={selectedNavigation}
+                    stopId={stopId}
+                    open={isStopDialogOpen}
+                    onOpenChange={setIsStopDialogOpen}
+                    onNavigationSelect={handleNavigationSelect}
                   />
                 )}
-              </span>
+              </div>
               <div className={style["stop-name"]}>
                 <Title1 as="h1">
                   {etaDb[0].stopName.replace("At", "\nAt")}
@@ -152,7 +306,7 @@ export default function StopPredictionInfo(props: {
           </Suspense>
           <details>
             <summary>See the vehicles on the map instead (BETA)</summary>
-            <Suspense>
+            <Suspense fallback={<div>Loading map...</div>}>
               {stopData.data && (
                 <StopVehiclesPosition
                   vehicles={vehiclesList}
@@ -161,7 +315,6 @@ export default function StopPredictionInfo(props: {
               )}
             </Suspense>
           </details>
-          {stopData?.data?.tag}
           <div className={style["countdown-button-group"]}>
             <RefreshButton handleRefreshClick={handleRefreshClick} />
             {etaDb[0] && (

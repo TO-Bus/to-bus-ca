@@ -2,8 +2,8 @@ import { Button, Text, Title1 } from "@fluentui/react-components";
 import { ArrowClockwise24Regular } from "@fluentui/react-icons";
 import { useQuery } from "@tanstack/react-query";
 import {
-  type JSX,
   lazy,
+  type ReactElement,
   Suspense,
   useCallback,
   useMemo,
@@ -33,7 +33,7 @@ const StopVehiclesPosition = lazy(
 function FetchTtcLineStop(props: {
   line: number;
   stopNum: number;
-}): JSX.Element {
+}): ReactElement {
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number>(Date.now());
 
   const { t } = useTranslation();

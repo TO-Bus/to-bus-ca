@@ -1,4 +1,4 @@
-import type { JSX } from "react/jsx-runtime";
+import type { ReactElement } from "react";
 import { TtcBadge } from "../badges.js";
 
 export const getLineNumber = (feedText: string) => {
@@ -25,7 +25,7 @@ export const ParsedTtcAlertText = ({
   const lineParts = feedText.split(regex);
   const matchResults = feedText.match(regex) ?? [];
 
-  const result: (string | JSX.Element)[] = [];
+  const result: (string | ReactElement)[] = [];
 
   // 3. Apply the matches as React
   lineParts.forEach((part, i) => {

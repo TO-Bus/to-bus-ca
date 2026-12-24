@@ -3,6 +3,12 @@
   gap: 1rem;
 }
 
+.stop-header-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .stop-name h1 {
   white-space: preserve-breaks;
 }
@@ -11,4 +17,135 @@
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.stop-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.stop-navigation-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stop-accordions {
+  width: 100%;
+  text-align: left;
+}
+
+.accordion-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.accordion-content ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stop-dialog-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 32px;
+}
+
+.stop-dialog-surface {
+  position: fixed;
+  inset: auto 0 env(safe-area-inset-bottom);
+  display: flex;
+  flex-direction: column;
+  width: min(100vw, 640px);
+  max-width: 100%;
+  height: 50dvh;
+  max-height: 50dvh;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 16px 24px 24px;
+  border: 1px solid var(--colorNeutralStroke1);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground1);
+  overflow: hidden;
+  box-shadow: black 0em 0em 2em 1em;
+
+  ul {
+    gap: 0;
+  }
+
+  &::backdrop {
+    background: transparent;
+  }
+}
+
+.stop-dialog-surface:not([open]) {
+  display: none;
+}
+
+.stop-dialog-title {
+  margin: 0;
+  padding-right: 40px;
+  font-size: 20px;
+  line-height: 32px;
+}
+
+.stop-dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stop-dialog-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden scroll;
+}
+
+.direction-buttons {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  flex-wrap: nowrap;
+  padding: 0 8px 4px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.direction-buttons > [role="tab"] {
+  flex: 0 0 auto;
+}
+
+.stop-dialog-list {
+  min-height: 0;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  list-style: none;
+  text-align: left;
+}
+
+.stop-dialog-list li {
+  padding: 2px 0;
 }

@@ -138,7 +138,9 @@ export function unifyRouteStops<T extends { id: number }>(
   for (const variant of variants) {
     const firstStopId = variant.stops[0]?.id;
     const lastStopId = variant.stops.at(-1)?.id;
-    const firstIndex = orderedStops.findIndex((stop) => stop.id === firstStopId);
+    const firstIndex = orderedStops.findIndex(
+      (stop) => stop.id === firstStopId
+    );
     const lastIndex = orderedStops.findIndex((stop) => stop.id === lastStopId);
     if (firstIndex < 0 || lastIndex < 0) {
       continue;

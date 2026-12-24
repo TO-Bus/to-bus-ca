@@ -63,12 +63,15 @@
   },
   "stops": {
     "ariaLabel": "Stop#",
-    "stopId": "Stop ID {{stopNum}} ="
+    "stopId": "Stop ID {{stopNum}} =",
+    "selectLine": "Select a line"
   },
   "buttons": {
     "search": "Search",
     "refresh": "Refresh",
     "switchDirection": "Switch direction",
+    "previousStop": "Previous",
+    "nextStop": "Next",
     "clear": "Clear All",
     "mapPin": "View location in Google Maps",
     "busIcon": "View stop ETA",

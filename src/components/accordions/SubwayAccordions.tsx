@@ -5,15 +5,14 @@ import {
   Button,
 } from "@fluentui/react-components";
 import { VehicleBus16Filled } from "@fluentui/react-icons";
+import { ArrowSort16Filled } from "@fluentui/react-icons/svg/arrow-sort";
 import { Link } from "react-router";
-
 import type { RouteBranchStops } from "../../models/ttc.js";
 import { fluentStyles } from "../../styles/fluent.js";
 import { getTtcBadgeDotStyle, TtcBadge } from "../badges.js";
 import type { UnifiedRouteStop } from "../parser/unifiedRouteStops.js";
 import { LocationButton } from "./StopAccordions.js";
 import style from "./StopAccordions.module.css";
-import { ArrowSort16Filled } from "@fluentui/react-icons/svg/arrow-sort";
 
 export function SubwayAccordions(props: {
   result: RouteBranchStops[];
@@ -139,12 +138,11 @@ export function SubwayDirectionStopList(props: {
           {props.showSwitchDirection && (
             <Button
               aria-label={props.switchDirectionLabel}
-              icon={<ArrowSort16Filled/>}
+              icon={<ArrowSort16Filled />}
               className={style["direction-switch"]}
               appearance="outline"
               onClick={props.onSwitchDirection}
-            >
-            </Button>
+            />
           )}
         </h2>
         {props.unified && (

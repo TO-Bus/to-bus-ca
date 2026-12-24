@@ -70,6 +70,10 @@ export function UnifiedStopList(props: {
   title: string;
   direction: string;
   lineNum: number;
+  hideHeader?: boolean;
+  activeStopId?: number;
+  showLocation?: boolean;
+  search?: string;
 }) {
   const branches = Array.from(
     new Set(props.result.flatMap((lineStop) => lineStop.branches))
@@ -98,7 +102,7 @@ export function UnifiedStopList(props: {
                   ? style["variant-track-active"]
                   : lineStop.throughBranches?.includes(branch)
                     ? style["variant-track-through"]
-                  : style["variant-track"]
+                    : style["variant-track"]
             }
             key={branch}
           >
@@ -108,40 +112,56 @@ export function UnifiedStopList(props: {
           </span>
         ))}
       </div>
-      <div className="line-details">
-        <LocationButton
-          latlon={{
-            lat: lineStop.latlong[0],
-            lon: lineStop.latlong[1],
-          }}
-        />
-      </div>
+      {props.showLocation !== false && (
+        <div className="line-details">
+          <LocationButton
+            latlon={{
+              lat: lineStop.latlong[0],
+              lon: lineStop.latlong[1],
+            }}
+          />
+        </div>
+      )}
       <div className="line-details expand">
-        <ETAButton
-          stopId={lineStop.stopId}
-          name={lineStop.name}
-          operator="TTC"
-        />
+        {props.activeStopId === lineStop.stopId ? (
+          <span aria-current="location">{lineStop.name}</span>
+        ) : (
+          <ETAButton
+            stopId={lineStop.stopId}
+            name={lineStop.name}
+            operator="TTC"
+            search={props.search}
+          />
+        )}
       </div>
     </li>
   ));
 
   return (
-    <section className={style["unified-stop-list"]}>
-      <header className={style["unified-stop-header"]}>
-        <h2 className={style["unified-stop-heading"]}>
-          <Badge className={style["direction-badge"]}>{props.direction}</Badge>
-          <TtcBadge lineNum={props.lineNum.toString()} type="compact" />
-          {parseRoute(props.title).name}
-        </h2>
-        <div className={style["variant-labels"]}>
-          {branches.map((branch) => (
-            <div className={style["variant-label"]} key={branch}>
-              <TtcBadge lineNum={branch} type="compact" />
-            </div>
-          ))}
-        </div>
-      </header>
+    <section
+      className={[
+        style["unified-stop-list"],
+        props.hideHeader ? style["unified-stop-list-dialog"] : "",
+      ].join(" ")}
+    >
+      {!props.hideHeader && (
+        <header className={style["unified-stop-header"]}>
+          <h2 className={style["unified-stop-heading"]}>
+            <Badge className={style["direction-badge"]}>
+              {props.direction}
+            </Badge>
+            <TtcBadge lineNum={props.lineNum.toString()} type="compact" />
+            {parseRoute(props.title).name}
+          </h2>
+          <div className={style["variant-labels"]}>
+            {branches.map((branch) => (
+              <div className={style["variant-label"]} key={branch}>
+                <TtcBadge lineNum={branch} type="compact" />
+              </div>
+            ))}
+          </div>
+        </header>
+      )}
       <ul>{stops}</ul>
     </section>
   );
@@ -186,6 +206,7 @@ export function ETAButton(props: {
   stopId: number;
   name?: string;
   operator: string;
+  search?: string;
 }) {
   const { t } = useTranslation();
 
@@ -194,7 +215,7 @@ export function ETAButton(props: {
     ["TTC", "/stops/"],
   ]);
 
-  const link = `${operatorLink.get(props.operator || "TTC")}${props.stopId}`;
+  const link = `${operatorLink.get(props.operator || "TTC")}${props.stopId}${props.search ?? ""}`;
 
   return (
     <Link

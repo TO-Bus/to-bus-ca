@@ -5,14 +5,12 @@ import {
   Title1,
 } from "@fluentui/react-components";
 import { useQuery } from "@tanstack/react-query";
-import { type JSX, useCallback, useEffect, useState } from "react";
+import { type ReactElement, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { SubwayStopInfo } from "../../models/ttc.js";
 import { useSettingsStore, useSubwayDbStore } from "../../store/index.js";
-import {
-  SubwayDirectionStopList,
-} from "../accordions/SubwayAccordions.js";
+import { SubwayDirectionStopList } from "../accordions/SubwayAccordions.js";
 import { unifyRouteStops } from "../parser/unifiedRouteStops.js";
 import RawDisplay from "../rawDisplay/RawDisplay.js";
 import styles from "./FetchSubwayRoute.module.css";
@@ -49,7 +47,7 @@ const line3Tribute = () => {
   return lines.get(Math.floor(Math.random() * 11));
 };
 
-function RouteInfo(props: { line: number }): JSX.Element {
+function RouteInfo(props: { line: number }): ReactElement {
   const lineNum = props.line;
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number>(Date.now());
   const [selectedDirection, setSelectedDirection] = useState("");
