@@ -5,4 +5,11 @@
   &.standalone {
     margin-right: 0;
   }
+
+  &.compact {
+    min-width: 0;
+    margin-right: 0;
+    padding: 0 3px;
+    font-size: 0.7rem;
+  }
 }

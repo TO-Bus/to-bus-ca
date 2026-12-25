@@ -39,6 +39,12 @@ export function Settings() {
       ? unifiedEtaValue.value !== "false"
       : true
   );
+  const unifiedRouteStopsValue = settings.entities?.unifiedRouteStops;
+  const [unifiedRouteStops, setUnifiedRouteStops] = useState(
+    typeof unifiedRouteStopsValue !== "undefined"
+      ? unifiedRouteStopsValue.value !== "false"
+      : true
+  );
   const etasOnBookmarksValue = settings.entities?.etasOnBookmarks;
   const [etasOnBookmarks, setEtasOnBookmarks] = useState(
     typeof etasOnBookmarksValue !== "undefined"
@@ -66,6 +72,19 @@ export function Settings() {
       });
     },
     [changeSettings, setUnifiedEta]
+  );
+
+  const handleUnifiedRouteStopsChange = useCallback(
+    (event: { currentTarget: { checked: boolean } }) => {
+      const value = event.currentTarget.checked;
+      setUnifiedRouteStops(value);
+      changeSettings({
+        id: "unifiedRouteStops",
+        name: "unifiedRouteStops",
+        value: value.toString(),
+      });
+    },
+    [changeSettings]
   );
 
   const handleEtasOnBookmark = useCallback(
@@ -146,6 +165,12 @@ export function Settings() {
         <Radio value="false" label={t("settings.separateLines")} />
         <Radio value="true" label={t("settings.singleList")} />
       </RadioGroup>
+      <Title2>{t("settings.routeStops")}</Title2>
+      <Switch
+        checked={unifiedRouteStops}
+        onChange={handleUnifiedRouteStopsChange}
+        label={t("settings.unifiedRouteStops")}
+      />
       <Title2 id="eta-numbers">Number of ETAs on bookmarks (BETA)</Title2>
       <RadioGroup
         defaultValue={etasOnBookmarks.toString()}

@@ -1,6 +1,8 @@
 .top-bar {
   display: flex;
   justify-content: space-between;
+  margin: 1em;
+  align-items: center;
 }
 
 .container {
@@ -9,9 +11,12 @@
   min-height: 100%;
 
   .nav-bar {
-    padding: 1em;
     display: flex;
     flex-direction: column;
+
+    > a {
+      margin: 0 1em;
+    }
   }
 
   > button {

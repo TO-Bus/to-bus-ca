@@ -1,13 +1,12 @@
-/// <reference types="vitest" />
 import react from "@vitejs/plugin-react";
 import postcssNesting from "postcss-nesting";
-import { defineConfig } from "vite";
 import { analyzer } from "vite-bundle-analyzer";
 import { VitePWA } from "vite-plugin-pwa";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [
-    analyzer(),
+    analyzer({ analyzerMode: "static", openAnalyzer: false }),
     react(),
     VitePWA({
       registerType: "autoUpdate",

@@ -7,9 +7,29 @@ body {
   height: 100%;
 }
 
-/* .bookmark-container ul a, */
+/* Keep anchors readable in both Fluent themes. */
 a {
+  color: var(--colorBrandForegroundLink);
   text-decoration: none;
+
+  &:visited {
+    color: var(--colorBrandForegroundLink);
+  }
+
+  &:hover {
+    color: var(--colorBrandForegroundLinkHover);
+    text-decoration: underline;
+  }
+
+  &:active {
+    color: var(--colorBrandForegroundLinkPressed);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--colorBrandStroke1);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 }
 
 /* .bottomNav a, */

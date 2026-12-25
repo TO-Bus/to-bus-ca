@@ -1,23 +1,24 @@
 import {
-  Accordion,
   Link as LinkFluent,
+  Switch,
   Text,
   Title1,
 } from "@fluentui/react-components";
 import { useQuery } from "@tanstack/react-query";
-import { type JSX, useCallback, useEffect, useState } from "react";
+import { type ReactElement, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { SubwayStopInfo } from "../../models/ttc.js";
-import { useSubwayDbStore } from "../../store/index.js";
-import { SubwayAccordions } from "../accordions/SubwayAccordions.js";
+import { useSettingsStore, useSubwayDbStore } from "../../store/index.js";
+import { SubwayDirectionStopList } from "../accordions/SubwayAccordions.js";
+import { unifyRouteStops } from "../parser/unifiedRouteStops.js";
 import RawDisplay from "../rawDisplay/RawDisplay.js";
 import styles from "./FetchSubwayRoute.module.css";
 import { ttcRouteBasic } from "./queries.js";
 
 const filterSubwayDirection = (input: string) => {
   const split = input.split("Line");
-  return split.length > 1 ? split[1] : split[0];
+  return (split.length > 1 ? split[1] : split[0]).trim();
 };
 
 const filterSubwayTitle = (input: string) => {
@@ -46,12 +47,28 @@ const line3Tribute = () => {
   return lines.get(Math.floor(Math.random() * 11));
 };
 
-function RouteInfo(props: { line: number }): JSX.Element {
+function RouteInfo(props: { line: number }): ReactElement {
   const lineNum = props.line;
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number>(Date.now());
+  const [selectedDirection, setSelectedDirection] = useState("");
   const { t } = useTranslation();
 
   const addStops = useSubwayDbStore((state) => state.addStops);
+  const unifiedRouteStops = useSettingsStore(
+    (state) => state.entities?.unifiedRouteStops?.value !== "false"
+  );
+  const changeSettings = useSettingsStore((state) => state.changeSettings);
+
+  const handleUnifiedRouteStopsChange = useCallback(
+    (event: { currentTarget: { checked: boolean } }) => {
+      changeSettings({
+        id: "unifiedRouteStops",
+        name: "unifiedRouteStops",
+        value: event.currentTarget.checked.toString(),
+      });
+    },
+    [changeSettings]
+  );
 
   const ttcSubwayLineResponse = useQuery({
     ...ttcRouteBasic(lineNum),
@@ -84,34 +101,88 @@ function RouteInfo(props: { line: number }): JSX.Element {
   if (ttcSubwayLineResponse.data) {
     const data = ttcSubwayLineResponse.data;
     if (!data.Error) {
-      const accordionList: JSX.Element[] = data.routeBranchesWithStops
-        .filter((element) => element.routeBranch.headsign)
-        .map((element) => {
-          return (
-            <li key={element.routeBranch.gtfsId}>
-              <SubwayAccordions
-                title={filterSubwayDirection(element?.routeBranch?.headsign)}
-                lineNum={props.line}
-                result={element.routeBranchStops}
-                tag={element.routeBranch.gtfsId}
-              />
-            </li>
-          );
-        });
+      const routeBranches = data.routeBranchesWithStops.filter(
+        (element) => element.routeBranch.headsign
+      );
+      const branchesByDirection = new Map<string, SubwayStopInfo[]>();
+      for (const routeBranch of routeBranches) {
+        const direction = filterSubwayDirection(
+          routeBranch.routeBranch.headsign
+        );
+        const variants = branchesByDirection.get(direction) ?? [];
+        variants.push(routeBranch);
+        branchesByDirection.set(direction, variants);
+      }
+
+      const directions = Array.from(branchesByDirection);
+      const hasMultipleVariants = directions.some(
+        ([, variants]) => variants.length > 1
+      );
+      const useUnifiedStopsView = unifiedRouteStops || !hasMultipleVariants;
+      const directionNames = directions.map(([direction]) => direction);
+      const activeDirection = directionNames.includes(selectedDirection)
+        ? selectedDirection
+        : directionNames[0];
+      const activeVariants = activeDirection
+        ? (branchesByDirection.get(activeDirection) ?? [])
+        : [];
+      const unifiedStops = unifyRouteStops(
+        activeVariants.map((variant) => ({
+          branch: variant.routeBranch.gtfsId,
+          stops: variant.routeBranchStops,
+        }))
+      );
+      const handleSwitchDirection = () => {
+        const currentIndex = directionNames.indexOf(activeDirection ?? "");
+        const nextDirection =
+          directionNames[(currentIndex + 1) % directionNames.length];
+        if (nextDirection) {
+          setSelectedDirection(nextDirection);
+        }
+      };
 
       return (
-        <div className="stop-prediction-page">
+        <div className={`stop-prediction-page ${styles["subway-route"]}`}>
           <Title1 className={styles["subway-title"]}>
             {filterSubwayTitle(
               data?.routeBranchesWithStops?.[0]?.routeBranch?.headsign
             )}
           </Title1>
-          <ul>
-            <Accordion collapsible>{accordionList}</Accordion>
-            <li>
-              <RawDisplay data={data} />
-            </li>
-          </ul>
+          {hasMultipleVariants && (
+            <div className={styles["route-options"]}>
+              <Switch
+                checked={unifiedRouteStops}
+                onChange={handleUnifiedRouteStopsChange}
+                label={t("settings.unifiedRouteStops")}
+              />
+            </div>
+          )}
+          {hasMultipleVariants && (
+            <div className={styles["route-options"]}>
+              <Switch
+                checked={unifiedRouteStops}
+                onChange={handleUnifiedRouteStopsChange}
+                label={t("settings.unifiedRouteStops")}
+              />
+            </div>
+          )}
+          {activeDirection && (
+            <SubwayDirectionStopList
+              direction={activeDirection}
+              lineNum={props.line}
+              variants={activeVariants.map((variant) => ({
+                branch: variant.routeBranch.gtfsId,
+                title: variant.routeBranch.headsign,
+                stops: variant.routeBranchStops,
+              }))}
+              unified={useUnifiedStopsView}
+              result={unifiedStops}
+              onSwitchDirection={handleSwitchDirection}
+              switchDirectionLabel={t("buttons.switchDirection")}
+              showSwitchDirection={directionNames.length > 1}
+            />
+          )}
+          <RawDisplay data={data} />
         </div>
       );
     }

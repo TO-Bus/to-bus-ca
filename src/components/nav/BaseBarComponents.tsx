@@ -7,17 +7,17 @@ import {
   Settings20Regular,
   Settings24Filled,
 } from "@fluentui/react-icons";
-import { useCallback } from "react";
+import { type ReactElement, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 
-import { fluentStyles } from "../../styles/fluent";
+import { fluentStyles } from "../../styles/fluent.js";
 
 interface NavItem {
   label: string;
   path: string;
-  icon: JSX.Element;
-  iconActive: JSX.Element;
+  icon: ReactElement;
+  iconActive: ReactElement;
 }
 
 const navItems: NavItem[] = [
